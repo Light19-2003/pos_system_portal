@@ -17,6 +17,9 @@ async function request<T>(path:string,access='',method='GET',body?:unknown):Prom
   if(body) headers.set('Content-Type','application/json')
   try {
     const response=await fetch('/portal-api/'+path,{headers,method,body:JSON.stringify(body),signal:AbortSignal.timeout(25000)})
+    if(!response.headers.get('content-type')?.includes('application/json')){
+      throw new ApiError('Portal API unavailable (HTTP '+response.status+'). Check the server deployment.',response.status)
+    }
     const result=await response.json()
     if(!response.ok || !result.success || !result.data)
       throw new ApiError(result.message || 'The POS service returned an invalid response.',response.status)

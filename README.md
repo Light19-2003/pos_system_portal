@@ -21,3 +21,11 @@ npm test checks access restrictions and request construction through the fronten
 
 
 
+
+## Vercel
+
+Import the repository root as a Vite project. Keep the api directory and vercel.json in the repository. The function serves /portal-api and the admin page is at /admin. Public countries and currencies work without credentials.
+
+Set PORTAL_ADMIN_KEY, PORTAL_ACCESS_USERNAME and PORTAL_ACCESS_PASSWORD as server-side environment variables in the Vercel project for Production, then redeploy. Use a separate strong dashboard password. Never commit admin.env or your backend .env file. Local files are unavailable to the hosted function.
+
+Sessions and single-use onboarding grants are currently process-local. A cold start, a different instance or a redeployment may require signing in again or finishing owner setup via the dashboard. For reliable multi-instance use, move this state to a shared store with atomic redemption or run the included Node server as one persistent instance.

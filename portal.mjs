@@ -47,7 +47,12 @@ export function portal({local=false}={}) {
       if(req.method!=='GET'){
         const chunks=[]
         let size=0
-        for await(const chunk of req){
+        // Vercel may have parsed the body before invoking the Node handler.
+        const parsed=req.body
+        const source=parsed===undefined ? req : [Buffer.from(
+          typeof parsed==='string' || Buffer.isBuffer(parsed) ? parsed : JSON.stringify(parsed)
+        )]
+        for await(const chunk of source){
           size+=chunk.length
           if(size>16384) return fail(413,'Form is too large.')
           chunks.push(chunk)
