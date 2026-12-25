@@ -1,0 +1,23 @@
+# Tillora POS portal
+
+Use Node 24 and npm. Run npm ci and npm run dev. The Vite server binds to loopback and serves the UI and /portal-api together. Open Dashboard in the registration footer.
+
+## Credentials
+
+For production use server process environment variables only. Never set VITE_ variables for passwords or keys.
+
+- PORTAL_ADMIN_KEY must match the deployed POS service. Local dev and preview also look for this single value in ../pos_app/backend/.env when the process variable is unset. Restart after changing it.
+- PORTAL_ACCESS_PASSWORD must be an independent, high-entropy dashboard password. Open /admin. PORTAL_ACCESS_USERNAME defaults to admin. Local dev and preview read these two settings from ~/.tillora/admin.env unless overridden by process variables. Restart after changing them. Do not enter the backend key in the browser.
+
+Sign-in issues an eight-hour session token kept in memory. Sign out revokes it. Reloading requires signing in again. Registration is public. Registration grants a single initial owner setup for that business in the same browser for 30 minutes. Grants are held in server memory and expire on restart. Production requires HTTPS. Business management still requires dashboard access. Save the company code before leaving registration. To resume onboarding, search by code in the dashboard and open the active business with zero users.
+
+## Deployment
+
+Run npm run build and npm start with both credentials injected by your host's secret manager. The Node server listens on 127.0.0.1 and PORT (default 4173). Use an HTTPS reverse proxy, restrict administrator access, rate-limit requests and exclude authorization headers and request bodies from logs. The built files alone cannot proxy API requests. Production never reads the neighboring backend file or generates a password. Missing credentials disable privileged requests.
+
+## Verification
+
+npm test checks access restrictions and request construction through the frontend services and proxy. Outbound writes stop before the network. For real country, currency, invalid registration and business read checks, set LIVE_CHECK=1 and run npm test. These checks do not create or update records.
+
+
+
