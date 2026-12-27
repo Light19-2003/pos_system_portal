@@ -10,7 +10,7 @@ createServer((req,res)=>{
   res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
   api(req,res,async()=>{
     const path=req.url.split('?')[0]
-    const file=['/','/admin','/admin/'].includes(path)?'/index.html':path
+    const file=['/','/admin','/admin/','/owner','/owner/'].includes(path)?'/index.html':path
     try{
       if(file!=='/index.html' && !/^\/assets\/[\w.-]+$/.test(file)) throw Error()
       const data=await readFile(new URL('./dist'+file,import.meta.url))

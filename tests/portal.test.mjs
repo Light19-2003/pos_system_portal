@@ -12,6 +12,9 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
 test.after(()=>server.close())
 const url='http://127.0.0.1:'+server.address().port+'/portal-api/'
 const headers={'X-Portal-Request':'1'}
+test('registration requires admin access',async()=>{
+  for(const path of ['business/register','web/admin/businesses'])assert.equal((await fetch(url+path,{method:'POST',headers,body:'{}'})).status,401)
+})
 test('block unauthenticated management and owner requests',async()=>{
   for(const [method,path] of [['GET',''],['GET','/1'],['POST','/1/owner'],['PUT','/1'],['PATCH','/1/status']]){
     const r=await fetch(url+'business'+path,{method,headers})
@@ -41,7 +44,7 @@ if(process.env.LIVE_CHECK){
     }
   })
   test('reject empty registration',async()=>{
-    const r=await fetch(url+'business/register',{method:'POST',headers,body:'{}'})
+    const r=await fetch(url+'business/register',{method:'POST',headers:{...headers,Authorization:'Bearer '+token},body:'{}'})
     assert.equal(r.status,400)
   })
   test('live list, pagination, status, search and details',async()=>{
@@ -57,4 +60,3 @@ if(process.env.LIVE_CHECK){
     if(list.pagination.totalPages>1)assert.equal((await get('business?page=2&limit=20&search=',true)).pagination.page,2)
   })
 }
-

@@ -1,6 +1,7 @@
 {
   "rewrites": [
     { "source": "/portal-api/:path*", "destination": "/api/portal?route=:path*" },
-    { "source": "/admin", "destination": "/index.html" }
+    { "source": "/admin", "destination": "/index.html" },
+    { "source": "/owner", "destination": "/index.html" }
   ]
 }

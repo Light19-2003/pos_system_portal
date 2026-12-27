@@ -5,6 +5,17 @@ import {homedir} from 'node:os'
 
 const base = 'https://services.rs-apps.online/pos_system/api'
 const routes = [
+  ['POST', /^\/web\/auth\/(login|register)$/, false],
+  ['GET', /^\/web\/auth\/profile$/, false],
+  ['POST', /^\/web\/admin\/admins$/, false],
+  ['GET', /^\/web\/admin\/(dashboard|businesses(?:\/\d+(?:\/users)?)?|web-users)$/, false],
+  ['POST', /^\/web\/admin\/businesses(?:\/\d+\/(owner|web-users))?$/, false],
+  ['PUT', /^\/web\/admin\/businesses\/\d+$/, false],
+  ['PATCH', /^\/web\/admin\/(businesses|web-users)\/\d+\/status$/, false],
+  ['GET', /^\/web\/user\/(business|dashboard|orders(?:\/\d+)?|sales-history|reports\/(daily-sales|daily|monthly|top-products)|products(?:\/(search|\d+))?|categories)$/, false],
+  ['POST', /^\/web\/user\/(products|categories|orders)$/, false],
+  ['PUT', /^\/web\/user\/(products|categories)\/\d+$/, false],
+  ['DELETE', /^\/web\/user\/(products|categories)\/\d+$/, false],
   ['POST', /^\/session$/, false],
   ['DELETE', /^\/session$/, false],
   ['GET', /^\/public\/countries(?:\/[A-Z]{2}\/currencies)?$/, false],
@@ -23,10 +34,6 @@ export function portal({local=false}={}) {
   const username=process.env.PORTAL_ACCESS_USERNAME || settings.PORTAL_ACCESS_USERNAME || 'admin'
   const password=process.env.PORTAL_ACCESS_PASSWORD || settings.PORTAL_ACCESS_PASSWORD
   const sessions=new Set()
-  // Vite can reload the middleware without restarting the Node process.
-  const pending = local ? (globalThis[Symbol.for('tillora.pendingOwners')] ??= new Map()) : new Map()
-  const lifetime = 30 * 60 * 1000
-
   return async (req,res,next) => {
     if(!req.url.startsWith('/portal-api/')) return next()
     res.setHeader('Content-Type','application/json')
@@ -44,7 +51,7 @@ export function portal({local=false}={}) {
         return fail(403,'Open this request from the portal.')
       const headers = {Accept:'application/json'}
       let body
-      if(req.method!=='GET'){
+      if(req.method!=='GET' && req.method!=='DELETE'){
         const chunks=[]
         let size=0
         // Vercel may have parsed the body before invoking the Node handler.
@@ -62,6 +69,11 @@ export function portal({local=false}={}) {
       }
       const owner = path.endsWith('/owner')
       const authorization=req.headers.authorization || ''
+      const web=path.startsWith('/web/')
+      if(web && !['/web/auth/login','/web/auth/register'].includes(path)){
+        if(!authorization.startsWith('Bearer '))return fail(401,'Please sign in.')
+        headers.Authorization=authorization
+      }
       if(path==='/session'){
         if(req.method==='DELETE'){
           sessions.delete(authorization)
@@ -79,33 +91,27 @@ export function portal({local=false}={}) {
         setTimeout(()=>sessions.delete('Bearer '+token),8*60*60*1000).unref()
         return res.end(JSON.stringify({success:true,data:{token}}))
       }
-      let grant
-      if(route[2]){
-        const key=readKey()
-        if(!key) return fail(503,'The portal server needs POS credentials. Contact your administrator.')
-        if(owner && !req.headers.authorization){
-          const token=req.headers.cookie?.match(/(?:^|;\s*)pos_initial_owner=([a-f0-9]{64})(?:;|$)/)?.[1]
-          grant=pending.get(path)
-          if(!grant || grant.expires<=Date.now() || grant.token!==token)
-            return fail(401,'Owner setup is unavailable for this session. Contact your administrator with your company code.')
-          let fields
-          try { fields=JSON.parse(body.toString()) } catch { return fail(400,'Invalid owner details.') }
-          if(!fields || !['name','email','password'].every(k=>typeof fields[k]==='string' && fields[k].trim()))
-            return fail(400,'Complete all owner fields.')
-          const {name,email,password:secret}=fields
-          body=JSON.stringify({name,email,password:secret,role:'owner'})
-          // Claim before awaiting the upstream response so concurrent requests cannot reuse it.
-          pending.delete(path)
-        } else {
-          if(!sessions.has(authorization)) return fail(401,'Sign in to the dashboard again.')
+      if(path==='/business/register' || route[2]){
+        if(!sessions.has(authorization)) return fail(401,'Sign in to the dashboard again.')
+        if(route[2]){
+          const key=readKey()
+          if(!key)return fail(503,'The portal server needs POS credentials. Contact your administrator.')
+          headers['x-portal-admin-key']=key
         }
-        headers['x-portal-admin-key']=key
       }
       const response=await fetch(base+path+(owner?'':url.search),{
         method:req.method,headers,body,redirect:'error',signal:AbortSignal.timeout(20000)
       })
-      // Retry only definite rejections. A timeout or 5xx could follow a committed write.
-      if(grant && grant.expires>Date.now() && [400,401,403,422,429].includes(response.status)) pending.set(path,grant)
+      if(web){
+        if(!response.headers.get('content-type')?.includes('application/json')){
+          if(response.status===409 && ['POST','PUT'].includes(req.method) && /^\/web\/user\/products(?:\/\d+)?$/.test(path))
+            return fail(409,'This barcode is already assigned to a product in your business, possibly an archived product.')
+          if(response.status===404)return fail(404,'The web portal API is unavailable on this POS server.')
+          return fail(response.ok?502:response.status,response.status===401?'Incorrect credentials or expired session.':'POS request failed (HTTP '+response.status+').')
+        }
+        res.statusCode=response.status
+        return res.end(JSON.stringify(await response.json()))
+      }
       if(response.status===401 && route[2]) return fail(502,'The POS service rejected the server credentials. Contact your administrator.')
       if(!response.headers.get('content-type')?.includes('application/json')) {
         const messages={
@@ -118,16 +124,6 @@ export function portal({local=false}={}) {
         return fail(messages[response.status]?response.status:502,messages[response.status] || 'Unexpected POS response (HTTP '+response.status+'). Check the business before retrying a change.')
       }
       const data=await response.json()
-      if(response.ok && data.success){
-        if(path==='/business/register' && /^[1-9]\d*$/.test(data.data?.business_id)){
-          const target='/business/'+data.data.business_id+'/owner'
-          const token=randomBytes(32).toString('hex')
-          pending.set(target,{token,expires:Date.now()+lifetime})
-          setTimeout(()=>pending.delete(target),lifetime).unref()
-          res.setHeader('Set-Cookie','pos_initial_owner='+token+'; Path=/portal-api'+target+'; HttpOnly; SameSite=Strict; Max-Age=1800'+(local?'':'; Secure'))
-        }
-        if(owner) pending.delete(path)
-      }
       if(response.status>=500) return fail(502,'POS service error. Check the business before retrying a change.')
 
       res.statusCode=response.status
@@ -137,5 +133,3 @@ export function portal({local=false}={}) {
     }
   }
 }
-
-

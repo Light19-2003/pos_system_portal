@@ -22,7 +22,7 @@ test('Vercel forwards public reads and parsed JSON only to allowed POS routes',a
     assert.equal((await send(base+path,{headers})).status,200)
     assert.equal(requests.at(-1).url,'https://services.rs-apps.online/pos_system/api/public/countries')
   }
-  const post=await send(base+'/api/portal?route=business/register',{headers,method:'POST'})
+  const post=await send(base+'/api/portal?route=web/auth/register',{headers,method:'POST'})
   assert.equal(post.status,200)
   assert.deepEqual(JSON.parse(requests.at(-1).body),{business_name:'Example'})
   assert.equal((await send(base+'/admin',{headers})).status,404)

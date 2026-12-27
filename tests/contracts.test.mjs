@@ -27,7 +27,7 @@ test('username required and signed-out tokens rejected',async()=>{
 const details={business_name:'Contract check',country_code:'IN',currency_code:'INR',language_code:'en'}
 const owner={name:'Contract check',email:'test@example.invalid',password:randomUUID()}
 const cases=[
-  ['POST','business/register',()=>api.register(details),details],
+  ['POST','business/register',()=>api.register(details,access),details],
   ['POST','business/42/owner',()=>api.owner(access,42,owner),{...owner,role:'owner'}],
   ['GET','business?page=1&limit=20&search=',()=>api.list(access,1,'','')],
   ['GET','business?page=2&limit=20&search=A%26B&is_active=false',()=>api.list(access,2,'A&B','false')],
@@ -53,44 +53,3 @@ for(const [method,path,run,body] of cases){
     assert.deepEqual(outbound.body && JSON.parse(outbound.body.toString()),body)
   })
 }
-
-test('registration authorizes only one initial owner for the returned business',async t=>{
-  const localFetch=globalThis.fetch
-  const calls=[]
-  t.mock.method(globalThis,'fetch',async(url,options)=>{
-    calls.push(options)
-    return Response.json({success:true,data:{business_id:42,company_code:'TEST'}})
-  })
-  const post=(path,cookie='')=>localFetch(root+'/portal-api/business/'+path,{
-    method:'POST',headers:{'X-Portal-Request':'1',cookie},body:JSON.stringify({...owner,role:'admin'})
-  })
-  const registration=await post('register')
-  const cookie=registration.headers.get('set-cookie').split(';')[0]
-  assert.equal((await post('43/owner',cookie)).status,401)
-  assert.equal((await post('42/owner')).status,401)
-  const results=await Promise.all([post('42/owner',cookie),post('42/owner',cookie)])
-  assert.deepEqual(results.map(r=>r.status).sort(),[200,401])
-  assert.equal(calls.length,2)
-  assert.equal(JSON.parse(calls[1].body).role,'owner')
-  assert.equal((await post('42/owner',cookie)).status,401)
-})
-
-test('a rejected server key does not consume initial owner setup',async t=>{
-  const localFetch=globalThis.fetch
-  let attempts=0
-  t.mock.method(globalThis,'fetch',async url=>{
-    if(url.endsWith('/register'))return Response.json({success:true,data:{business_id:77}})
-    if(++attempts===1)return new Response('Unauthorized',{status:401})
-    return Response.json({success:true,data:{}})
-  })
-  const post=(path,cookie='')=>localFetch(root+'/portal-api/business/'+path,{
-    method:'POST',headers:{'x-portal-request':'1',cookie},body:JSON.stringify(owner)
-  })
-  const registration=await post('register')
-  const cookie=registration.headers.get('set-cookie').split(';')[0]
-  assert.equal((await post('77/owner',cookie)).status,502)
-  assert.equal((await post('77/owner',cookie)).status,200)
-  assert.equal((await post('77/owner',cookie)).status,401)
-  assert.equal(attempts,2)
-})
-
