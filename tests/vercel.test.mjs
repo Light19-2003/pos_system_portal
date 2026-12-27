@@ -29,3 +29,26 @@ test('Vercel forwards public reads and parsed JSON only to allowed POS routes',a
   assert.equal((await send(base+'/api/portal?route=unlisted',{headers})).status,404)
   assert.equal(requests.length,3)
 })
+
+test('hyphenated portal routes reach authentication on Vercel', async t => {
+  const server = createServer(handler)
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const base = 'http://127.0.0.1:' + server.address().port
+  const headers = {'X-Portal-Request':'1'}
+  for (const [method, route] of [
+    ['GET','web/admin/web-users'],
+    ['PATCH','web/admin/web-users/1/status'],
+    ['POST','web/admin/businesses/1/web-users'],
+    ['GET','web/user/sales-history'],
+    ['GET','web/user/reports/daily-sales'],
+    ['GET','web/user/reports/top-products'],
+  ]) {
+    for (const path of ['/portal-api/'+route, '/api/portal?route='+encodeURIComponent(route)]) {
+      const response = await fetch(base+path,{method,headers})
+      assert.equal(response.status,401,path)
+      assert.equal((await response.json()).message,'Please sign in.')
+    }
+  }
+  assert.equal((await fetch(base+'/portal-api/web/admin/unknown-route',{headers})).status,404)
+})

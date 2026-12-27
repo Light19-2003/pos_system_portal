@@ -8,7 +8,7 @@ export default async function handler(req, res) {
   const original = url.pathname.startsWith('/portal-api/')
   const route = original ? url.pathname.slice('/portal-api/'.length)
     : url.searchParams.get('route') ?? req.query?.route
-  if (typeof route !== 'string' || !/^[a-zA-Z0-9/]+$/.test(route)) {
+  if (typeof route !== 'string' || !/^[a-zA-Z0-9/-]+$/.test(route)) {
     res.writeHead(404).end()
     return
   }
