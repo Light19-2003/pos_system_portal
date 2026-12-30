@@ -106,7 +106,7 @@ export function Owner({ access, user, logout }: { access: string; user: User; lo
         ) : page === 'Business profile' ? (
           <Profile access={access} user={user} />
         ) : page === 'Orders' || page === 'Billing history' ? (
-          <OrdersView {...props} billing={page !== 'Orders'} select={select} />
+          <OrdersView {...props} scope={JSON.stringify([user.business_id,user.id])} billing={page !== 'Orders'} select={select} />
         ) : (
           <Catalog {...props} page={page} />
         )}
@@ -202,12 +202,12 @@ function OrderTable({
     </Table>
   )
 }
-function OrdersView({
+function OrdersView({ scope,
   billing,
   access,
   money,
   select,
-}: Props & { billing: boolean; select: (id: number) => void }) {
+}: Props & { scope: string; billing: boolean; select: (id: number) => void }) {
   const [page, set] = useState(1)
   const [day, pick] = useState('')
   const [creating, create] = useState(false)
@@ -228,7 +228,7 @@ function OrdersView({
         {!billing && <button className="btn solid" onClick={()=>{notify('');create(true)}}>+ New order</button>}
       </Heading>
       {notice && <p role="status" className="success">{notice}</p>}
-      {creating && <NewOrder access={access} money={money} close={check=>{
+      {creating && <NewOrder scope={scope} access={access} money={money} close={check=>{
         create(false)
         if(check){
           set(1)

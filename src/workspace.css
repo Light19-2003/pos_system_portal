@@ -706,3 +706,15 @@ tr:nth-child(3n + 3) .entity span {
 .order-list button:hover:not(:disabled){color:var(--accent)}
 .order-line {display:grid;grid-template-columns:minmax(0,1fr) 92px auto 22px;gap:10px;align-items:center}
 @media(max-width:480px){.order-line {grid-template-columns:80px 1fr 24px}.order-line span{grid-column:1/-1}}
+.product-picker {min-width:0;margin-bottom:20px}
+.product-picker .picker-toggle {display:flex;align-items:center;justify-content:space-between;text-align:left;color:#465878}
+.picker-toggle[aria-expanded=true] svg {transform:rotate(180deg)}
+.picker-panel {padding:12px;border:1px solid var(--line);border-radius:10px;margin-top:6px;box-shadow:0 4px 14px #10224a0a}
+.picker-tabs {display:flex;gap:4px;margin-top:10px}
+.picker-tabs button {padding:7px 9px;border-radius:6px;font-size:13px;font-weight:600}
+.product-picker button[aria-pressed=true],.picker-tabs button:hover {color:var(--accent);background:#eff5ff}
+.picker-row {display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:6px}
+.picker-row>button:first-child {display:grid;place-items:center;height:34px;border-radius:6px}
+.picker-row span {overflow-wrap:anywhere;min-width:0}
+.picker-row strong {white-space:nowrap}
+.picker-panel .order-list {margin:4px 0}
