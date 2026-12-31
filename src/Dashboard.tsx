@@ -58,7 +58,7 @@ export function Dashboard({ initialId, access, name, logout }: Props) {
         title={overview ? 'Platform overview' : page}
         sub={
           overview
-            ? 'Track registrations and business access across Tillora.'
+            ? 'Track registrations and business access across RS POS.'
             : page === 'Analytics'
               ? 'Registration trends by UTC date.'
               : page === 'Businesses'

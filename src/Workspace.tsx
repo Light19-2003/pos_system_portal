@@ -20,10 +20,9 @@ export function Brand() {
     <span className="brand">
       <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
         <rect width="36" height="36" rx="10" fill="#2463eb" />
-        <path fill="white" d="M7 9h22l-2 5H7zm8 7h6v12h-6z" />
-        <path fill="#aaccff" d="M23 16h5l-2 5h-3z" />
+        <path fill="white" fillRule="evenodd" d="M10 7h9a7 7 0 0 1 2.5 13.54L28 29h-6l-6-8h-1v8h-5zm5 5v4h4a2 2 0 0 0 0-4z" />
       </svg>
-      Tillora
+      RS POS
     </span>
   )
 }

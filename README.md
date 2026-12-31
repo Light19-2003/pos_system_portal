@@ -1,4 +1,4 @@
-# Tillora POS portal
+# RS POS portal
 
 Use Node 24 and npm. Run npm ci and npm run dev. The Vite server binds to loopback and serves the UI and /portal-api together. Sign in at /admin and choose Register business.
 
